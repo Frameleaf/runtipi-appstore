@@ -75,7 +75,18 @@
     },
     {
       "name": "frameleaf-db",
-      "image": "ghcr.io/frameleaf/frameleaf-postgres:19rc1-pgvector0.8.7@sha256:3efd98096adf147872590ebdb31ffd58ee18de5e54e2309ca431417279b629ff",
+      "image": "ghcr.io/frameleaf/frameleaf-postgres:19.0-pgvector0.8.7@sha256:2f2403e2215ffbdec795220b63fd0c8bbbf52f5dc6114e2e2f7ecf651c95fde7",
+      "command": [
+        "postgres",
+        "-c",
+        "wal_compression=zstd",
+        "-c",
+        "checkpoint_timeout=15min",
+        "-c",
+        "wal_buffers=16MB",
+        "-c",
+        "max_connections=200"
+      ],
       "environment": [
         {
           "key": "POSTGRES_USER",

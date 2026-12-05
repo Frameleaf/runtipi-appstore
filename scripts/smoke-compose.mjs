@@ -7,6 +7,7 @@ const app = JSON.parse(fs.readFileSync(input, 'utf8'));
 const services = {};
 for (const s of app.services) {
   const out = { image: s.image, restart: 'unless-stopped' };
+  if (s.command) out.command = s.command;
   if (s.environment) out.environment = Object.fromEntries(s.environment.map(({ key, value }) => [key, value]));
   if (s.volumes) out.volumes = s.volumes.map((v) => `${v.hostPath}:${v.containerPath}${v.readOnly ? ':ro' : ''}`);
   if (s.dependsOn) out.depends_on = s.dependsOn;

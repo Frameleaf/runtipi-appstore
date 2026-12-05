@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: lan
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
@@ -32,11 +32,21 @@ jobs:
       - name: Follow the latest Frameleaf release
         if: env.FOLLOW_LATEST == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GH_PUBLISH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           latest=$(gh release view -R Frameleaf/frameleaf-app --json tagName -q .tagName | sed 's/^frameleaf-v//')
           current=$(jq -r .version apps/frameleaf/config.json)
           if [ "$latest" != "$current" ]; then bun ./scripts/update-config.ts apps/frameleaf/docker-compose.json "$latest"; fi
+
+      # The database image is pinned by digest (a major-version database must not float), so this fails
+      # when the latest release moves to a new one and the app needs the same change.
+      - name: The database image matches the latest Frameleaf release
+        run: |
+          want=$(curl -fsSL https://github.com/Frameleaf/frameleaf-app/releases/latest/download/docker-compose.yml | grep -oE 'ghcr.io/frameleaf/frameleaf-postgres:[^[:space:]"]+')
+          have=$(grep -oE 'ghcr.io/frameleaf/frameleaf-postgres:[^[:space:]"]+' apps/frameleaf/docker-compose.json)
+          echo "release: $want"
+          echo "app:     $have"
+          test -n "$want" && test "$want" = "$have"
 
       - name: Run tests
         run: bun test
@@ -61,15 +71,12 @@ jobs:
         if: failure()
         run: docker compose -p frameleaf -f "$RUNNER_TEMP/compose.json" logs --tail 200
 
-      # GitHub is the public source Runtipi reads, so the bump goes there first, then to the Forgejo mirror.
+      # Runtipi reads this repository's main branch, so the bump lands there once the stack has started.
       - name: Commit the update
-        if: env.FOLLOW_LATEST == 'true'
-        env:
-          GH_PUSH_TOKEN: ${{ secrets.GH_PUBLISH_TOKEN }}
+        if: env.FOLLOW_LATEST == 'true' && github.ref == 'refs/heads/main'
         run: |
           git diff --quiet && exit 0
           git config user.name 'Frameleaf CI'
           git config user.email 'ci@frameleaf.app'
           git commit -am "Update Frameleaf to $(jq -r .version apps/frameleaf/config.json)"
-          git push "https://x-access-token:${GH_PUSH_TOKEN}@github.com/Frameleaf/runtipi-appstore.git" HEAD:refs/heads/main
           git push origin HEAD:refs/heads/main

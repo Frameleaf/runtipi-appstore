@@ -11,8 +11,8 @@
     "media"
   ],
   "description": "Frameleaf is a photo and video library that runs on your own server. Your originals stay as ordinary files on your own disks, and faces, smart search and captions are worked out on your own hardware.",
-  "tipi_version": 16,
-  "version": "1.4.1",
+  "tipi_version": 17,
+  "version": "1.4.5",
   "source": "https://github.com/Frameleaf/frameleaf-app",
   "website": "https://frameleaf.app",
   "exposable": true,
@@ -30,6 +30,6 @@
     "amd64"
   ],
   "created_at": 1794723676000,
-  "updated_at": 1797948947543,
+  "updated_at": 1798034301272,
   "min_tipi_version": "4.5.0"
 }
